@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modern Library & Fees System</title>
+<style>
+body{
+    margin:0;
+    font-family:'Segoe UI',sans-serif;
+    background:linear-gradient(135deg,#1f4037,#99f2c8);
+    transition:0.3s;
+}
+.dark{
+    background:linear-gradient(135deg,#141e30,#243b55);
+    color:white;
+}
+.container{
+    max-width:1100px;
+    margin:30px auto;
+    background:rgba(255,255,255,0.15);
+    backdrop-filter:blur(15px);
+    padding:20px;
+    border-radius:20px;
+    box-shadow:0 8px 32px rgba(0,0,0,0.3);
+}
+.dark .container{background:rgba(0,0,0,0.4);}
+h1{text-align:center;}
+.dashboard{
+    display:flex;
+    gap:15px;
+    margin-bottom:20px;
+}
+.card{
+    flex:1;
+    padding:15px;
+    border-radius:15px;
+    text-align:center;
+    background:rgba(255,255,255,0.3);
+}
+.dark .card{background:rgba(0,0,0,0.5);}
+input,select{
+    width:100%;
+    padding:10px;
+    margin:6px 0;
+    border:none;
+    border-radius:8px;
+}
+button{
+    padding:10px 15px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:bold;
+}
+.primary{background:#00c6ff;color:white;}
+.danger{background:red;color:white;}
+.export{background:orange;color:white;}
+.toggle{float:right;background:black;color:white;}
+table{
+    width:100%;
+    margin-top:15px;
+    border-collapse:collapse;
+}
+th,td{
+    padding:10px;
+    text-align:center;
+}
+th{background:#00c6ff;color:white;}
+tr{background:rgba(255,255,255,0.3);}
+.dark tr{background:rgba(0,0,0,0.4);}
+.login-box{
+    max-width:400px;
+    margin:120px auto;
+    padding:20px;
+    border-radius:20px;
+    background:white;
+    text-align:center;
+}
+.hidden{display:none;}
+@media(max-width:768px){
+    .dashboard{flex-direction:column;}
+}
+
+.floating-whatsapp{
+    position:fixed;
+    bottom:20px;
+    right:20px;
+    background:#25D366;
+    color:white;
+    font-size:28px;
+    padding:15px 18px;
+    border-radius:50%;
+    text-decoration:none;
+    box-shadow:0 4px 10px rgba(0,0,0,0.3);
+    transition:0.3s;
+}
+.floating-whatsapp:hover{transform:scale(1.1);}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login-box" id="loginBox">
+<h2>Admin Login</h2>
+<input type="text" id="user" placeholder="Username">
+<input type="password" id="pass" placeholder="Password">
+<button class="primary" onclick="login()">Login</button>
+</div>
+
+<!-- MAIN SYSTEM -->
+<div class="container hidden" id="main">
+
+<button class="toggle" onclick="toggleMode()">🌙 Toggle Mode</button>
+<h1>📚 BALAJI LIBRARY $ CUMPUTER CENTER (NANGL)</h1>
+<h1>Library Owner! DEEPAK KUMAWAT</h1>
+
+<div class="dashboard">
+<div class="card">Total Seats<br><h2 id="totalSeats">20</h2></div>
+<div class="card">Registered<br><h2 id="totalStudents">0</h2></div>
+<div class="card">Available<br><h2 id="availableSeats">20</h2></div>
+<div class="card" style="background:#4CAF50;color:white;">Paid Students<br><h2 id="paidStudents">0</h2></div>
+<div class="card" style="background:red;color:white;">Unpaid Students<br><h2 id="unpaidStudents">0</h2></div>
+</div>
+
+<h3>➕ Add Student</h3>
+<input type="text" id="name" placeholder="Student Name">
+<input type="text" id="roll" placeholder="Roll Number">
+<input type="text" id="course" placeholder="Course">
+<input type="number" id="feesAmount" placeholder="Fees Amount" min="0">
+<input type="date" id="feesDue" placeholder="Due Date">
+<button class="primary" onclick="addStudent()">Register</button>
+<button class="export" onclick="exportCSV()">Export CSV</button>
+
+<h3>🔍 Search Student</h3>
+<input type="text" id="search" placeholder="Search by Name..." onkeyup="searchStudent()">
+
+<table>
+<thead>
+<tr>
+<th>Seat</th>
+<th>Name</th>
+<th>Roll</th>
+<th>Course</th>
+<th>Fees Amount</th>
+<th>Due Date</th>
+<th>Fees Status</th>
+<th>Change Status</th>
+<th>Delete</th>
+<th>WhatsApp</th>
+</tr>
+</thead>
+<tbody id="studentTable"></tbody>
+</table>
+
+</div>
+
+<script>
+let totalSeats=20;
+let students=JSON.parse(localStorage.getItem("students"))||[];
+
+function login(){
+    if(user.value==="rohan" && pass.value==="Rohan@1234"){
+        loginBox.classList.add("hidden");
+        main.classList.remove("hidden");
+        update();
+    }else{
+        alert("Wrong Login!");
+    }
+}
+
+function addStudent(){
+    let studentName = document.getElementById("name").value.trim();
+    let studentRoll = document.getElementById("roll").value.trim();
+    let studentCourse = document.getElementById("course").value.trim();
+    let feesAmount = document.getElementById("feesAmount").value.trim();
+    let feesDue = document.getElementById("feesDue").value;
+
+    if(studentName === "" || studentRoll === "" || studentCourse === "" || feesAmount === "" || feesDue === ""){
+        alert("Fill all fields!");
+        return;
+    }
+
+    if(students.length >= totalSeats){
+        alert("No Seats Available!");
+        return;
+    }
+
+    students.push({
+        seat: students.length+1,
+        name: studentName,
+        roll: studentRoll,
+        course: studentCourse,
+        feesAmount: feesAmount,
+        feesDue: feesDue,
+        feesStatus: "Unpaid"
+    });
+
+    localStorage.setItem("students", JSON.stringify(students));
+
+    document.getElementById("name").value="";
+    document.getElementById("roll").value="";
+    document.getElementById("course").value="";
+    document.getElementById("feesAmount").value="";
+    document.getElementById("feesDue").value="";
+
+    update();
+}
+
+function deleteStudent(i){
+    students.splice(i,1);
+    students.forEach((s,index)=>s.seat=index+1);
+    localStorage.setItem("students", JSON.stringify(students));
+    update();
+}
+
+function toggleFees(i){
+    students[i].feesStatus = students[i].feesStatus === "Paid" ? "Unpaid" : "Paid";
+    update();
+}
+
+function sendWhatsApp(name, seat){
+    let phone = prompt("Enter Student WhatsApp Number with country code (Example: 91XXXXXXXXXX)");
+    if(phone){
+        let message = `Hello ${name}, Your Library Seat Number is ${seat}.`;
+        let url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+        window.open(url,"_blank");
+    }
+}
+
+function update(){
+    studentTable.innerHTML="";
+    let paid=0, unpaid=0;
+
+    students.forEach((s,i)=>{
+        if(s.feesStatus==="Paid") paid++; else unpaid++;
+
+        let color = s.feesStatus==="Paid" ? "green" : "red";
+
+        studentTable.innerHTML+=`
+        <tr>
+        <td>${s.seat}</td>
+        <td>${s.name}</td>
+        <td>${s.roll}</td>
+        <td>${s.course}</td>
+        <td>${s.feesAmount}</td>
+        <td>${s.feesDue}</td>
+        <td style="color:${color}; font-weight:bold;">${s.feesStatus}</td>
+        <td>
+            <button onclick="toggleFees(${i})">
+                Mark ${s.feesStatus==="Paid" ? "Unpaid" : "Paid"}
+            </button>
+        </td>
+        <td><button class="danger" onclick="deleteStudent(${i})">Delete</button></td>
+        <td>
+            <button onclick="sendWhatsApp('${s.name}',${s.seat})" style="background:#25D366;color:white;border:none;padding:6px 10px;border-radius:6px;">WhatsApp</button>
+        </td>
+        </tr>`;
+    });
+
+    totalStudents.innerText = students.length;
+    availableSeats.innerText = totalSeats - students.length;
+    paidStudents.innerText = paid;
+    unpaidStudents.innerText = unpaid;
+
+    localStorage.setItem("students", JSON.stringify(students));
+}
+
+function searchStudent(){
+    let value=search.value.toLowerCase();
+    let rows=document.querySelectorAll("#studentTable tr");
+    rows.forEach(row=>{
+        row.style.display=row.innerText.toLowerCase().includes(value)?"":"none";
+    });
+}
+
+function toggleMode(){document.body.classList.toggle("dark");}
+
+function exportCSV(){
+    let csv="Seat,Name,Roll,Course,Fees Amount,Due Date,Fees Status\n";
+    students.forEach(s=>{
+        csv+=`${s.seat},${s.name},${s.roll},${s.course},${s.feesAmount},${s.feesDue},${s.feesStatus}\n`;
+    });
+    let blob=new Blob([csv],{type:"text/csv"});
+    let a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="students.csv";
+    a.click();
+}
+
+update();
+</script>
+
+<a href="https://wa.me/919876543210" target="_blank" class="floating-whatsapp">💬</a>
+
+</body>
+</html>
